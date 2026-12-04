@@ -55,45 +55,45 @@ fixture="$(jq -nc -L scripts \
 [ -z "$(policy secrets/example.sops.json "$fixture")" ] \
   || fail "engine rejected its own derived fixture"
 
-policy secrets/other.sops.json "$fixture" \
-  | grep -Fq 'no registered semantic contract for secrets/other.sops.json' \
+grep -Fq 'no registered semantic contract for secrets/other.sops.json' \
+  < <(policy secrets/other.sops.json "$fixture") \
   || fail "unregistered payload did not explain how to register its contract"
 
-policy secrets/example.sops.json "$(mutate "$fixture" 'del(.TOKEN_A)')" \
-  | grep -Fq 'key inventory does not match' \
+grep -Fq 'key inventory does not match' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" 'del(.TOKEN_A)')") \
   || fail "engine accepted a missing key"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.EXTRA = "0123abcd"')" \
-  | grep -Fq 'key inventory does not match' \
+grep -Fq 'key inventory does not match' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.EXTRA = "0123abcd"')") \
   || fail "engine accepted an extra key"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_A = "nope"')" \
-  | grep -Fq 'TOKEN_A: expected an 8-character hex id' \
+grep -Fq 'TOKEN_A: expected an 8-character hex id' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_A = "nope"')") \
   || fail "engine accepted a format mismatch"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_A = "0123abcd\nevil"')" \
-  | grep -Fq 'TOKEN_A: unexpected multiline value' \
+grep -Fq 'TOKEN_A: unexpected multiline value' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_A = "0123abcd\nevil"')") \
   || fail "engine accepted a multiline single-line value"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_B = " 89abcdef"')" \
-  | grep -Fq 'TOKEN_B: leading or trailing whitespace' \
+grep -Fq 'TOKEN_B: leading or trailing whitespace' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_B = " 89abcdef"')") \
   || fail "engine accepted surrounding whitespace"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_B = .TOKEN_A')" \
-  | grep -Fq 'values must all differ: TOKEN_A, TOKEN_B' \
+grep -Fq 'values must all differ: TOKEN_A, TOKEN_B' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.TOKEN_B = .TOKEN_A')") \
   || fail "engine accepted duplicate values in a distinct group"
 
-policy secrets/example.sops.json "$(mutate "$fixture" '.BLOCK = "-----BEGIN TEST-----\npayload"')" \
-  | grep -Fq 'BLOCK: expected a test block' \
+grep -Fq 'BLOCK: expected a test block' \
+  < <(policy secrets/example.sops.json "$(mutate "$fixture" '.BLOCK = "-----BEGIN TEST-----\npayload"')") \
   || fail "engine accepted a truncated multiline value"
 
 broken_contracts='{"secrets/example.sops.json": {"keys": {"TOKEN_A": "missing"}}}'
-jq -nr -L scripts \
-  --argjson formats "$formats" --argjson contracts "$broken_contracts" \
-  --argjson payload '{"TOKEN_A": "0123abcd"}' \
-  'include "policy-engine";
-   $payload | validate($contracts; $formats; "secrets/example.sops.json")' \
-  | grep -Fq 'TOKEN_A: unregistered value format missing' \
+grep -Fq 'TOKEN_A: unregistered value format missing' \
+  < <(jq -nr -L scripts \
+    --argjson formats "$formats" --argjson contracts "$broken_contracts" \
+    --argjson payload '{"TOKEN_A": "0123abcd"}' \
+    'include "policy-engine";
+     $payload | validate($contracts; $formats; "secrets/example.sops.json")') \
   || fail "engine accepted a contract referencing an unregistered format"
 
 printf 'ok policy engine contract routing, formats, and fixture derivation\n'

@@ -9,8 +9,8 @@ vault_require_command git
 vault_require_command sops
 [ -f recipients.yaml ] || vault_fail "missing recipients.yaml"
 [ -f .sops.yaml.example ] || vault_fail "missing .sops.yaml.example"
-if [ ! -L CLAUDE.md ] || [ "$(readlink CLAUDE.md)" != AGENTS.md ]; then
-  vault_fail "CLAUDE.md must link to AGENTS.md"
+if [ -L CLAUDE.md ] || [ ! -f CLAUDE.md ] || ! printf '@AGENTS.md\n' | cmp -s - CLAUDE.md; then
+  vault_fail "CLAUDE.md must be a regular file containing @AGENTS.md"
 fi
 
 registered_recipients="$(grep -Eo 'age1[0-9a-z]+' recipients.yaml | sort -u || true)"
@@ -46,7 +46,7 @@ else
 
       status="$(sops filestatus "$secret_file" 2>/dev/null)" \
         || vault_fail "SOPS could not inspect $secret_file"
-      printf '%s\n' "$status" | grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' \
+      grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' <<<"$status" \
         || vault_fail "plaintext or invalid secret payload: $secret_file"
     done < <(find secrets -type f -print | sort)
   fi

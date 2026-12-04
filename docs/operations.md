@@ -13,9 +13,10 @@ To declare contracts as data instead, define `formats` and `contracts` in
 from the hook:
 
 ```bash
-jq -r -L scripts --arg secret_file "$secret_file" \
+errors="$(jq -r -L scripts --arg secret_file "$secret_file" \
   'include "validate-secret-policy"; include "policy-engine";
-   validate(contracts; formats; $secret_file)'
+   validate(contracts; formats; $secret_file)')"
+[ -z "$errors" ] || { printf '%s\n' "$errors" >&2; exit 1; }
 ```
 
 ## Consume

@@ -50,7 +50,7 @@ sops "$target"
 
 status="$(sops filestatus "$target" 2>/dev/null)" \
   || vault_fail "SOPS could not inspect new payload: $target"
-printf '%s\n' "$status" | grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' \
+grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' <<<"$status" \
   || vault_fail "new payload is not encrypted: $target"
 
 ./scripts/validate-secret.sh "$target"

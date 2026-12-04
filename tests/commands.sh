@@ -19,7 +19,6 @@ key_root="$(mktemp -d "${TMPDIR:-/tmp}/sops-vault-template-keys.XXXXXX")"
 boundary_root="$(mktemp -d "${TMPDIR:-/tmp}/sops-vault-template-boundary.XXXXXX")"
 trap 'rm -rf "$test_root" "$key_root" "$boundary_root"' EXIT
 
-# These fixtures must fail before SOPS or directory creation, without keys.
 mkdir "$boundary_root/bin"
 cat > "$boundary_root/bin/sops" <<'EOF'
 #!/usr/bin/env bash
@@ -139,7 +138,7 @@ EDITOR="$repo_root/tests/fixture-editor.sh" \
 
 payload="secrets/integrations/example.sops.env"
 [ -f "$payload" ] || fail "secret-new did not create payload"
-sops filestatus "$payload" | grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' \
+grep -Eq '"encrypted"[[:space:]]*:[[:space:]]*true' < <(sops filestatus "$payload") \
   || fail "secret-new created plaintext"
 
 git add "$payload"
@@ -148,6 +147,9 @@ if ./scripts/secret-new.sh integrations/example >/dev/null 2>&1; then
 fi
 if ./scripts/secret-edit.sh integrations/missing >/dev/null 2>&1; then
   fail "secret-edit accepted a missing payload"
+fi
+if bash -c 'source scripts/lib.sh && vault_validate_ref "$1"' _ 's*' >/dev/null 2>&1; then
+  fail "a wildcard logical path passed validation"
 fi
 
 wrapped_output="$test_root/wrapped-output.txt"
@@ -174,8 +176,8 @@ SOPS_VAULT_TEST_VALUE=updated \
 EDITOR="$repo_root/tests/fixture-editor.sh" \
   mise run secret-edit -- integrations/example >/dev/null
 
-SOPS_AGE_KEY_FILE="$combined_keys" sops decrypt --output-type dotenv "$payload" \
-  | grep -Fxq 'EXAMPLE_TOKEN=updated' \
+grep -Fxq 'EXAMPLE_TOKEN=updated' \
+  < <(SOPS_AGE_KEY_FILE="$combined_keys" sops decrypt --output-type dotenv "$payload") \
   || fail "secret-edit did not update payload"
 SOPS_AGE_KEY_FILE="$combined_keys" mise run secret-audit >/dev/null
 SOPS_AGE_KEY_FILE="$combined_keys" \

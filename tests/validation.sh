@@ -25,8 +25,6 @@ assert_rejected '{"TOKEN":"'"'"'wrapped'"'"'"}' 'literal quote-wrapped value'
 assert_rejected '{"TOKEN":""}' 'empty value'
 assert_rejected '{"TOKEN":42}' 'expected a string value'
 
-# Bash backs a here-string with a temporary file (3.2 always, 5.x above the
-# pipe buffer), so decrypted payloads must reach jq through a pipe.
 fixture_root="$(mktemp -d)"
 trap 'rm -rf -- "$fixture_root"' EXIT
 mkdir -p "$fixture_root/vault/scripts" "$fixture_root/vault/secrets" "$fixture_root/bin"

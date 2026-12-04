@@ -35,7 +35,6 @@ vault_normalize_ciphertext_path() {
     ..|../*|*/..|*/../*) vault_fail "secret payload path must not traverse parent directories: $secret_file" ;;
   esac
 
-  # Resolve existing ancestors before allowing callers to create missing ones.
   parent_path="$canonical_root"
   remaining="$(dirname "$secret_file")"
   while [ -n "$remaining" ]; do
@@ -69,7 +68,7 @@ vault_normalize_ciphertext_path() {
 vault_validate_ref() {
   local secret_ref="$1"
   local component
-  local old_ifs="$IFS"
+  local -a components
 
   [ -n "$secret_ref" ] || vault_fail "secret path is required"
   case "$secret_ref" in
@@ -78,10 +77,9 @@ vault_validate_ref() {
       ;;
   esac
 
-  IFS=/
-  for component in $secret_ref; do
+  IFS=/ read -r -a components <<<"$secret_ref"
+  for component in "${components[@]}"; do
     [[ "$component" =~ ^[a-z0-9][a-z0-9._-]*$ ]] \
       || vault_fail "invalid secret path component: $component"
   done
-  IFS="$old_ifs"
 }

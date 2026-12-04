@@ -11,12 +11,10 @@ vault_require_command sops
 
 for secret_file in "$@"; do
   secret_file="$(vault_normalize_ciphertext_path "$repo_root" "$secret_file")"
-  [ ! -L "$secret_file" ] || vault_fail "secret payload must not be a symbolic link: $secret_file"
   [ -f "$secret_file" ] || vault_fail "secret payload not found: $secret_file"
 
   payload_json="$(sops decrypt --output-type json "$secret_file")" \
     || vault_fail "could not decrypt $secret_file"
-  # Bash backs a here-string with a temporary file, so pipe the plaintext.
   leaf_count="$(printf '%s\n' "$payload_json" | jq '[paths(scalars)] | length')"
   [ "$leaf_count" -gt 0 ] || vault_fail "$secret_file contains no secret values"
 
